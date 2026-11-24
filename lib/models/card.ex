@@ -17,6 +17,5 @@ defmodule PokerCalculator.Models.Card do
   def rank_value(%__MODULE__{rank: rank}), do: Keyword.fetch!(@ranks_and_values, rank)
   def rank_value(rank) when rank in @ranks, do: Keyword.fetch!(@ranks_and_values, rank)
 
-  def value_rank(nil), do: nil
   def value_rank(value), do: Map.fetch!(@values_and_ranks, value)
 end
