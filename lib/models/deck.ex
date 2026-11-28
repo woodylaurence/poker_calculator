@@ -1,10 +1,10 @@
 defmodule PokerCalculator.Models.Deck do
-  alias PokerCalculator.Models.Card
+  alias PokerCalculator.Models.{Card, Rank}
 
   defstruct [:cards]
 
   def new() do
-    cards = for rank <- Card.ranks(), suit <- Card.suits(), do: Card.new(rank, suit)
+    cards = for rank <- Rank.all(), suit <- Card.suits(), do: Card.new(rank, suit)
     %__MODULE__{cards: cards |> Enum.shuffle()}
   end
 

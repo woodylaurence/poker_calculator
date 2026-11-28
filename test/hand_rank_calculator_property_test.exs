@@ -45,8 +45,8 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a full house from two three-of-a-kind is recognised" do
-    check all first_rank <- member_of(Card.ranks()),
-              second_rank <- member_of(Card.ranks() -- [first_rank]),
+    check all first_rank <- member_of(Rank.all()),
+              second_rank <- member_of(Rank.all() -- [first_rank]),
               first_three_of_a_kind <- CardsGenerator.three_of_a_kind_cards(first_rank),
               second_three_of_a_kind <- CardsGenerator.three_of_a_kind_cards(second_rank),
               full_house = first_three_of_a_kind ++ second_three_of_a_kind,

@@ -3,11 +3,8 @@ defmodule PokerCalculator.HandRankCalculator do
   Works out the best poker hand rank, with its kickers, from a hand of exactly seven cards.
   """
 
-  alias PokerCalculator.Models.{Card, Hand, Rank}
+  alias PokerCalculator.Models.{Hand, Rank}
   alias PokerCalculator.HandRank
-
-  @ace_high_value Rank.value(:ace)
-  @ace_low_value 1
 
   @doc """
   Returns the best `HandRank` that can be made from the hand.
@@ -38,17 +35,15 @@ defmodule PokerCalculator.HandRankCalculator do
 
   defp find_straight(card_ranks) do
     card_ranks
-    |> Enum.flat_map(&rank_values/1)
     |> Enum.uniq()
-    |> Enum.sort(:desc)
+    |> Enum.sort({:desc, Rank})
+    |> Kernel.++(if :ace in card_ranks, do: [:ace], else: [])
     |> Enum.chunk_every(5, 1, :discard)
     |> Enum.find(&straight?/1)
   end
 
-  defp rank_values(:ace), do: [@ace_high_value, @ace_low_value]
-  defp rank_values(rank), do: [Rank.value(rank)]
-
-  defp straight?([high, _, _, _, low]), do: high == low + 4
+  defp straight?([:five, :four, :three, :two, :ace]), do: true
+  defp straight?([high, _, _, _, low]), do: Rank.value(high) == Rank.value(low) + 4
 
   defp grouped_hand_rank(card_ranks) do
     card_ranks
@@ -58,12 +53,12 @@ defmodule PokerCalculator.HandRankCalculator do
     |> hand_rank_from_groups()
   end
 
-  defp straight_flush_rank([@ace_high_value | _]), do: HandRank.new(:royal_flush, [])
-  defp straight_flush_rank([high | _]), do: HandRank.new(:straight_flush, [Card.value_rank(high)])
+  defp straight_flush_rank([:ace | _]), do: HandRank.new(:royal_flush, [])
+  defp straight_flush_rank([high | _]), do: HandRank.new(:straight_flush, [high])
 
   defp flush_rank(flush_ranks), do: HandRank.new(:flush, flush_ranks |> Enum.sort({:desc, Rank}) |> Enum.take(5))
 
-  defp straight_rank([high | _]), do: HandRank.new(:straight, [Card.value_rank(high)])
+  defp straight_rank([high | _]), do: HandRank.new(:straight, [high])
 
   defp hand_rank_from_groups([{4, quad_rank} | tail]), do: HandRank.new(:four_of_a_kind, [quad_rank | take_kickers(tail, 1)])
   defp hand_rank_from_groups([{3, triple_rank}, {second_count, second_rank} | _]) when second_count >= 2, do: HandRank.new(:full_house, [triple_rank, second_rank])

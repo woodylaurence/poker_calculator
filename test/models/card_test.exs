@@ -3,10 +3,6 @@ defmodule CardTest do
 
   alias PokerCalculator.Models.Card
 
-  test "ranks contain all possible ranks, ordered" do
-    assert Card.ranks() == [:ace, :king, :queen, :jack, :ten, :nine, :eight, :seven, :six, :five, :four, :three, :two]
-  end
-
   test "suits contain all possible suits" do
     assert Enum.sort(Card.suits) == Enum.sort([:spades, :hearts, :diamonds, :clubs])
   end
@@ -22,9 +18,5 @@ defmodule CardTest do
     assert_raise FunctionClauseError, fn ->
       Card.new(:eleven, :hearts)
     end
-  end
-
-  test "can get the rank of a value" do
-    assert Card.value_rank(3) == :three
   end
 end
