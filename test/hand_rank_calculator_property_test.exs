@@ -170,24 +170,26 @@ defmodule HandRankCalculatorPropertyTest do
     end
   end
 
-  # property "the order of the cards never changes the hand rank" do
-  #   check all cards <- uniq_list_of(member_of(@all_cards), length: 7),
-  #             reordered <- shuffled(cards),
-  #             max_runs: 100_000 do
-  #     {:ok, hand} = Hand.new(cards)
-  #     {:ok, reordered_hand} = Hand.new(reordered)
+  property "the order of the cards never changes the hand rank" do
+    check all hand_rank_cards <- one_of([CardsGenerator.royal_flush_cards(),
+                                         CardsGenerator.straight_flush_cards(),
+                                         CardsGenerator.four_of_a_kind_cards(),
+                                         CardsGenerator.full_house_cards(),
+                                         CardsGenerator.flush_cards(),
+                                         CardsGenerator.straight_cards(),
+                                         CardsGenerator.three_of_a_kind_cards(),
+                                         CardsGenerator.two_pair_cards(),
+                                         CardsGenerator.pair_cards(),
+                                         CardsGenerator.high_card_cards()
+                                        ]),
+              other_cards <- CardsGenerator.other_cards(7 - length(hand_rank_cards), hand_rank_cards),
+              cards = hand_rank_cards ++ other_cards,
+              max_runs: 10_000 do
+      {:ok, hand} = Hand.new(cards)
+      {:ok, reordered_hand} = Hand.new(cards |> Enum.shuffle())
 
-  #     assert HandRankCalculator.calculate_hand_rank(reordered_hand) ==
-  #             HandRankCalculator.calculate_hand_rank(hand)
-  #   end
-  # end
-
-  defp shuffled(list) do
-    gen all keys <- list_of(integer(), length: length(list)) do
-      keys
-      |> Enum.zip(list)
-      |> Enum.sort_by(fn {key, _} -> key end)
-      |> Enum.map(fn {_, item} -> item end)
+      assert HandRankCalculator.calculate_hand_rank(reordered_hand) ==
+              HandRankCalculator.calculate_hand_rank(hand)
     end
   end
 end
