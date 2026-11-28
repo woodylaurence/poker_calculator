@@ -1,9 +1,9 @@
 defmodule DeckTest do
   use ExUnit.Case
 
-  alias PokerCalculator.Models.{Card, Deck, Rank}
+  alias PokerCalculator.Models.{Card, Deck, Rank, Suits}
 
-  @all_cards for rank <- Rank.all(), suit <- Card.suits(), do: Card.new(rank, suit)
+  @all_cards for rank <- Rank.all(), suit <- Suits.all(), do: Card.new(rank, suit)
 
   test "can create a deck" do
     deck = Deck.new()

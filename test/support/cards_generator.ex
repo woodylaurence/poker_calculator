@@ -1,22 +1,22 @@
 defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   use ExUnitProperties
 
-  alias PokerCalculator.Models.{Card, Rank}
+  alias PokerCalculator.Models.{Card, Rank, Suits}
   alias PokerCalculator.PropertyTestSupport.CardsEvaluator
 
-  @all_cards for rank <- Rank.all(), suit <- Card.suits(), do: Card.new(rank, suit)
+  @all_cards for rank <- Rank.all(), suit <- Suits.all(), do: Card.new(rank, suit)
 
   # Hand generators, strongest first
 
   def royal_flush_cards() do
-    gen all suit <- member_of(Card.suits()) do
+    gen all suit <- member_of(Suits.all()) do
       Enum.map([:ace, :king, :queen, :jack, :ten], &Card.new(&1, suit))
     end
   end
 
   def straight_flush_cards() do
     gen all high_rank <- member_of(Rank.all() -- [:ace, :four, :three, :two]),
-            suit <- member_of(Card.suits()) do
+            suit <- member_of(Suits.all()) do
       straight_cards(high_rank, List.duplicate(suit, 5))
     end
   end
@@ -38,7 +38,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   end
 
   def flush_cards() do
-    gen all suit <- member_of(Card.suits()),
+    gen all suit <- member_of(Suits.all()),
             flush <- flush_cards(suit) do
       flush
     end
@@ -53,7 +53,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
 
   def straight_cards() do
     gen all high_rank <- member_of(Rank.all() -- [:four, :three, :two]),
-            suits <- list_of(member_of(Card.suits()), length: 5)
+            suits <- list_of(member_of(Suits.all()), length: 5)
                      |> filter(fn suits -> Enum.uniq(suits) |> length() > 1 end) do
       straight_cards(high_rank, suits)
     end
@@ -87,7 +87,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   def high_card_cards() do
     gen all ranks <- uniq_list_of(member_of(Rank.all()), length: 5)
                      |> filter(fn ranks -> not CardsEvaluator.straight?(ranks) end),
-            suits <- list_of(member_of(Card.suits()), length: 5)
+            suits <- list_of(member_of(Suits.all()), length: 5)
                      |> filter(fn suits -> Enum.uniq(suits) |> length() > 1 end) do
       Enum.zip_with(ranks, suits, fn rank, suit -> Card.new(rank, suit) end)
     end
@@ -106,7 +106,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   end
 
   def cards_of_unique_rank(num) do
-    gen all suits <- list_of(member_of(Card.suits()), length: num),
+    gen all suits <- list_of(member_of(Suits.all()), length: num),
             ranks <- uniq_list_of(member_of(Rank.all()), length: num, max_tries: 50) do
       Enum.zip_with(ranks, suits, fn rank, suit -> Card.new(rank, suit) end)
     end
@@ -132,7 +132,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   end
 
   defp cards_of_rank(rank, num) do
-    gen all suits <- uniq_list_of(member_of(Card.suits()), length: num, max_tries: 50) do
+    gen all suits <- uniq_list_of(member_of(Suits.all()), length: num, max_tries: 50) do
       Enum.map(suits, &Card.new(rank, &1))
     end
   end

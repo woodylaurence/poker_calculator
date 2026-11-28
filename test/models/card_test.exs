@@ -3,10 +3,6 @@ defmodule CardTest do
 
   alias PokerCalculator.Models.Card
 
-  test "suits contain all possible suits" do
-    assert Enum.sort(Card.suits) == Enum.sort([:spades, :hearts, :diamonds, :clubs])
-  end
-
   test "can create a card" do
     card = Card.new(:seven, :diamonds)
 

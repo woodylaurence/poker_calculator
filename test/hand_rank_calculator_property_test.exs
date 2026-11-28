@@ -2,7 +2,7 @@ defmodule HandRankCalculatorPropertyTest do
   use ExUnit.Case
   use ExUnitProperties
 
-  alias PokerCalculator.Models.{Card, Hand, Rank}
+  alias PokerCalculator.Models.{Hand, Rank, Suits}
   alias PokerCalculator.HandRank
   alias PokerCalculator.HandRankCalculator
   alias PokerCalculator.PropertyTestSupport.{CardsGenerator, CardsEvaluator}
@@ -86,7 +86,7 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a flush of more than five cards is recognised" do
-    check all suit <- member_of(Card.suits()),
+    check all suit <- member_of(Suits.all()),
               flush <- CardsGenerator.flush_cards(suit, 7),
               max_runs: 10_000 do
 
