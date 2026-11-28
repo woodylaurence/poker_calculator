@@ -6,26 +6,6 @@ defmodule HandRankCalculatorTest do
   alias PokerCalculator.HandRank
   alias PokerCalculator.HandRankCalculator
 
-  describe "high card" do
-    test "should return high card with kickers set to values descending" do
-      # HIGH CARD -        OTHERS
-      #   {QC}    - {JS 10C 9H 7C 6H 3S}
-      {:ok, hand} =
-        Hand.new([
-          Card.new(:ten, :clubs),
-          Card.new(:three, :spades),
-          Card.new(:nine, :hearts),
-          Card.new(:queen, :clubs),
-          Card.new(:seven, :clubs),
-          Card.new(:jack, :spades),
-          Card.new(:six, :hearts)
-        ])
-
-      assert HandRankCalculator.calculate_hand_rank(hand) ==
-               %HandRank{rank: :high_card, kickers: [:queen, :jack, :ten, :nine, :seven]}
-    end
-  end
-
   describe "hand size" do
     test "should raise when hand has fewer than seven cards" do
       {:ok, hand} =
@@ -489,6 +469,26 @@ defmodule HandRankCalculatorTest do
 
       assert HandRankCalculator.calculate_hand_rank(hand) ==
                %HandRank{rank: :pair, kickers: [:six, :queen, :jack, :ten]}
+    end
+  end
+
+  describe "high card" do
+    test "should return high card with kickers set to values descending" do
+      # HIGH CARD -        OTHERS
+      #   {QC}    - {JS 10C 9H 7C 6H 3S}
+      {:ok, hand} =
+        Hand.new([
+          Card.new(:ten, :clubs),
+          Card.new(:three, :spades),
+          Card.new(:nine, :hearts),
+          Card.new(:queen, :clubs),
+          Card.new(:seven, :clubs),
+          Card.new(:jack, :spades),
+          Card.new(:six, :hearts)
+        ])
+
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+               %HandRank{rank: :high_card, kickers: [:queen, :jack, :ten, :nine, :seven]}
     end
   end
 end
