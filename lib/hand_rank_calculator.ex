@@ -3,10 +3,10 @@ defmodule PokerCalculator.HandRankCalculator do
   Works out the best poker hand rank, with its kickers, from a hand of exactly seven cards.
   """
 
-  alias PokerCalculator.Models.{Card, Hand}
+  alias PokerCalculator.Models.{Card, Hand, Rank}
   alias PokerCalculator.HandRank
 
-  @ace_high_value Card.rank_value(:ace)
+  @ace_high_value Rank.value(:ace)
   @ace_low_value 1
 
   @doc """
@@ -46,7 +46,7 @@ defmodule PokerCalculator.HandRankCalculator do
   end
 
   defp rank_values(:ace), do: [@ace_high_value, @ace_low_value]
-  defp rank_values(rank), do: [Card.rank_value(rank)]
+  defp rank_values(rank), do: [Rank.value(rank)]
 
   defp straight?([high, _, _, _, low]), do: high == low + 4
 
@@ -54,14 +54,14 @@ defmodule PokerCalculator.HandRankCalculator do
     card_ranks
     |> Enum.frequencies()
     |> Enum.map(fn {rank, count} -> {count, rank} end)
-    |> Enum.sort_by(fn {count, rank} -> {count, Card.rank_value(rank)} end, :desc)
+    |> Enum.sort_by(fn {count, rank} -> {count, Rank.value(rank)} end, :desc)
     |> hand_rank_from_groups()
   end
 
   defp straight_flush_rank([@ace_high_value | _]), do: HandRank.new(:royal_flush, [])
   defp straight_flush_rank([high | _]), do: HandRank.new(:straight_flush, [Card.value_rank(high)])
 
-  defp flush_rank(flush_ranks), do: HandRank.new(:flush, flush_ranks |> Enum.sort_by(&Card.rank_value/1, :desc) |> Enum.take(5))
+  defp flush_rank(flush_ranks), do: HandRank.new(:flush, flush_ranks |> Enum.sort({:desc, Rank}) |> Enum.take(5))
 
   defp straight_rank([high | _]), do: HandRank.new(:straight, [Card.value_rank(high)])
 
@@ -75,7 +75,7 @@ defmodule PokerCalculator.HandRankCalculator do
   defp take_kickers(remaining_groups, num_to_take) do
     remaining_groups
     |> Enum.map(fn {_count, rank} -> rank end)
-    |> Enum.sort_by(&Card.rank_value/1, :desc)
+    |> Enum.sort({:desc, Rank})
     |> Enum.take(num_to_take)
   end
 end

@@ -1,7 +1,7 @@
 defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   use ExUnitProperties
 
-  alias PokerCalculator.Models.Card
+  alias PokerCalculator.Models.{Card, Rank}
   alias PokerCalculator.PropertyTestSupport.CardsEvaluator
 
   @all_cards for rank <- Card.ranks(), suit <- Card.suits(), do: Card.new(rank, suit)
@@ -115,7 +115,7 @@ defmodule PokerCalculator.PropertyTestSupport.CardsGenerator do
   def next_card_in_suit(rank, suit) when rank != :ace, do: next_highest_rank(rank) |> Card.new(suit)
 
   def next_highest_rank(:ace), do: nil
-  def next_highest_rank(rank), do: rank |> Card.rank_value() |> Kernel.+(1) |> Card.value_rank()
+  def next_highest_rank(rank), do: rank |> Rank.value() |> Kernel.+(1) |> Card.value_rank()
 
   # Private helpers
 
