@@ -1,22 +1,17 @@
 defmodule PokerCalculator.HandRank do
   defstruct [:hand, ranks: [], kickers: []]
 
-  @hand_ranks_and_kickers_lengths [
-    royal_flush: {0, 0},
-    straight_flush: {1, 0},
-    four_of_a_kind: {1, 1},
-    full_house: {2, 0},
-    flush: {5, 0},
-    straight: {1, 0},
-    three_of_a_kind: {1, 2},
-    two_pair: {2, 1},
-    pair: {1, 3},
-    high_card: {1, 4}
-  ]
+  def new(:royal_flush), do: %__MODULE__{hand: :royal_flush}
 
-  defguardp is_valid_hand_ranks_and_kickers(hand, ranks, kickers)
-            when {hand, {length(ranks), length(kickers)}} in @hand_ranks_and_kickers_lengths
+  def new(:straight_flush, [_] = ranks), do: %__MODULE__{hand: :straight_flush, ranks: ranks}
+  def new(:full_house, [_, _] = ranks), do: %__MODULE__{hand: :full_house, ranks: ranks}
+  def new(:flush, [_, _, _, _, _] = ranks), do: %__MODULE__{hand: :flush, ranks: ranks}
+  def new(:straight, [_] = ranks), do: %__MODULE__{hand: :straight, ranks: ranks}
 
-  def new(hand, ranks \\ [], kickers \\ []) when is_valid_hand_ranks_and_kickers(hand, ranks, kickers),
-    do: %__MODULE__{hand: hand, ranks: ranks, kickers: kickers}
+  def new(:four_of_a_kind, [_] = ranks, [_] = kickers), do: %__MODULE__{hand: :four_of_a_kind, ranks: ranks, kickers: kickers}
+  def new(:three_of_a_kind, [_] = ranks, [_, _] = kickers), do: %__MODULE__{hand: :three_of_a_kind, ranks: ranks, kickers: kickers}
+  def new(:two_pair, [_, _] = ranks, [_] = kickers), do: %__MODULE__{hand: :two_pair, ranks: ranks, kickers: kickers}
+  def new(:pair, [_] = ranks, [_, _, _] = kickers), do: %__MODULE__{hand: :pair, ranks: ranks, kickers: kickers}
+  def new(:high_card, [_] = ranks, [_, _, _, _] = kickers), do: %__MODULE__{hand: :high_card, ranks: ranks, kickers: kickers}
+
 end

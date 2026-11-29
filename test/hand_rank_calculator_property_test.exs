@@ -15,7 +15,7 @@ defmodule HandRankCalculatorPropertyTest do
       {:ok, hand} = Hand.new(royal_flush ++ other_cards)
 
       assert HandRankCalculator.calculate_hand_rank(hand) ==
-              %HandRank{rank: :royal_flush, kickers: []}
+              %HandRank{hand: :royal_flush}
     end
   end
 
@@ -27,7 +27,7 @@ defmodule HandRankCalculatorPropertyTest do
       {:ok, hand} = Hand.new(straight_flush ++ other_cards)
 
       assert HandRankCalculator.calculate_hand_rank(hand) ==
-              %HandRank{rank: :straight_flush, kickers: [straight_flush_rank]}
+              %HandRank{hand: :straight_flush, ranks: [straight_flush_rank]}
     end
   end
 
@@ -40,7 +40,7 @@ defmodule HandRankCalculatorPropertyTest do
       kicker_rank = other_cards |> Enum.map(& &1.rank) |> Enum.sort({:desc, Rank}) |> Enum.at(0)
 
       assert HandRankCalculator.calculate_hand_rank(hand) ==
-              %HandRank{rank: :four_of_a_kind, kickers: [rank, kicker_rank]}
+              %HandRank{hand: :four_of_a_kind, ranks: [rank], kickers: [kicker_rank]}
     end
   end
 
@@ -55,8 +55,8 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(full_house ++ other_cards)
 
-      expected_kickers = [first_rank, second_rank] |> Enum.sort({:desc, Rank})
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :full_house, kickers: expected_kickers}
+      expected_ranks = [first_rank, second_rank] |> Enum.sort({:desc, Rank})
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :full_house, ranks: expected_ranks}
     end
   end
 
@@ -69,7 +69,7 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(full_house ++ other_cards)
 
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :full_house, kickers: [three_of_a_kind_rank, pair_rank]}
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :full_house, ranks: [three_of_a_kind_rank, pair_rank]}
     end
   end
 
@@ -80,8 +80,8 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(flush ++ other_cards)
 
-      kickers = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank})
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :flush, kickers: kickers}
+      expected_ranks = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank})
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :flush, ranks: expected_ranks}
     end
   end
 
@@ -92,8 +92,8 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(flush)
 
-      kickers = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :flush, kickers: kickers}
+      expected_ranks = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :flush, ranks: expected_ranks}
     end
   end
 
@@ -107,7 +107,7 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(straight ++ other_cards)
 
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :straight, kickers: [straight_rank]}
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :straight, ranks: [straight_rank]}
     end
   end
 
@@ -121,8 +121,8 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(three_of_a_kind ++ other_cards)
 
-      [primary_kicker, secondary_kicker] = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(2)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :three_of_a_kind, kickers: [three_of_a_kind_rank, primary_kicker, secondary_kicker]}
+      expected_kickers = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(2)
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :three_of_a_kind, ranks: [three_of_a_kind_rank], kickers: expected_kickers}
     end
   end
 
@@ -136,9 +136,9 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(two_pair ++ other_cards)
 
-      hand_rank = [first_pair_rank, second_pair_rank] |> Enum.sort({:desc, Rank})
-      [kicker] = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(1)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :two_pair, kickers: hand_rank ++ [kicker]}
+      expected_ranks = [first_pair_rank, second_pair_rank] |> Enum.sort({:desc, Rank})
+      [expected_kicker] = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(1)
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :two_pair, ranks: expected_ranks, kickers: [expected_kicker]}
     end
   end
 
@@ -153,7 +153,7 @@ defmodule HandRankCalculatorPropertyTest do
       {:ok, hand} = Hand.new(pair ++ other_cards)
 
       kickers = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(3)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :pair, kickers: [pair_rank | kickers]}
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :pair, ranks: [pair_rank], kickers: kickers}
     end
   end
 
@@ -165,8 +165,8 @@ defmodule HandRankCalculatorPropertyTest do
 
       {:ok, hand} = Hand.new(cards)
 
-      kickers = cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{rank: :high_card, kickers: kickers}
+      [expected_rank | kickers] = cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
+      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :high_card, ranks: [expected_rank], kickers: kickers}
     end
   end
 

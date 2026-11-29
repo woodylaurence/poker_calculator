@@ -53,19 +53,19 @@ defmodule PokerCalculator.HandRankCalculator do
     |> hand_rank_from_groups()
   end
 
-  defp straight_flush_rank([:ace | _]), do: HandRank.new(:royal_flush, [])
+  defp straight_flush_rank([:ace | _]), do: HandRank.new(:royal_flush)
   defp straight_flush_rank([high | _]), do: HandRank.new(:straight_flush, [high])
 
   defp flush_rank(flush_ranks), do: HandRank.new(:flush, flush_ranks |> Enum.sort({:desc, Rank}) |> Enum.take(5))
 
   defp straight_rank([high | _]), do: HandRank.new(:straight, [high])
 
-  defp hand_rank_from_groups([{4, quad_rank} | tail]), do: HandRank.new(:four_of_a_kind, [quad_rank | take_kickers(tail, 1)])
+  defp hand_rank_from_groups([{4, quad_rank} | tail]), do: HandRank.new(:four_of_a_kind, [quad_rank], take_kickers(tail, 1))
   defp hand_rank_from_groups([{3, triple_rank}, {second_count, second_rank} | _]) when second_count >= 2, do: HandRank.new(:full_house, [triple_rank, second_rank])
-  defp hand_rank_from_groups([{3, triple_rank} | tail]), do: HandRank.new(:three_of_a_kind, [triple_rank | take_kickers(tail, 2)])
-  defp hand_rank_from_groups([{2, higher_pair_rank}, {2, lower_pair_rank} | tail]), do: HandRank.new(:two_pair, [higher_pair_rank, lower_pair_rank | take_kickers(tail, 1)])
-  defp hand_rank_from_groups([{2, pair_rank} | tail]), do: HandRank.new(:pair, [pair_rank | take_kickers(tail, 3)])
-  defp hand_rank_from_groups(card_groups), do: HandRank.new(:high_card, card_groups |> Enum.map(fn {_count, rank} -> rank end) |> Enum.take(5))
+  defp hand_rank_from_groups([{3, triple_rank} | tail]), do: HandRank.new(:three_of_a_kind, [triple_rank], take_kickers(tail, 2))
+  defp hand_rank_from_groups([{2, higher_pair_rank}, {2, lower_pair_rank} | tail]), do: HandRank.new(:two_pair, [higher_pair_rank, lower_pair_rank], take_kickers(tail, 1))
+  defp hand_rank_from_groups([{2, pair_rank} | tail]), do: HandRank.new(:pair, [pair_rank], take_kickers(tail, 3))
+  defp hand_rank_from_groups([{1, high_card_rank} | tail]), do: HandRank.new(:high_card, [high_card_rank], take_kickers(tail, 4))
 
   defp take_kickers(remaining_groups, num_to_take) do
     remaining_groups
