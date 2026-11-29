@@ -3,114 +3,126 @@ defmodule HandRankTest do
 
   alias PokerCalculator.HandRank
 
-  test "royal flush has no kickers" do
-    assert %HandRank{rank: :royal_flush, kickers: []} = HandRank.new(:royal_flush, [])
+  test "royal flush has no rank or kickers" do
+    assert %HandRank{hand: :royal_flush, ranks: [], kickers: []} = HandRank.new(:royal_flush)
     assert_raise FunctionClauseError, fn -> HandRank.new(:royal_flush, [:seven]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:royal_flush, [], [:seven]) end
   end
 
-  test "straight flush has single kicker" do
-    kicker_1 = :seven
-    kicker_2 = :king
+  test "straight flush has single rank" do
+    rank_1 = :seven
+    rank_2 = :king
 
     assert_raise FunctionClauseError, fn -> HandRank.new(:straight_flush, []) end
-    assert %HandRank{rank: :straight_flush, kickers: [^kicker_1]} = HandRank.new(:straight_flush, [kicker_1])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:straight_flush, [kicker_1, kicker_2]) end
+    assert %HandRank{hand: :straight_flush, ranks: [^rank_1], kickers: []} = HandRank.new(:straight_flush, [rank_1])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:straight_flush, [rank_1, rank_2]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:straight_flush, [rank_1], [rank_2]) end
   end
 
-  test "four of a kind has two kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
+  test "four of a kind has one rank and one kicker" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
 
     assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [kicker_1]) end
-    assert %HandRank{rank: :four_of_a_kind, kickers: [^kicker_1, ^kicker_2]} = HandRank.new(:four_of_a_kind, [kicker_1, kicker_2])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [kicker_1, kicker_2, kicker_3]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [], [rank_1]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [rank_1]) end
+    assert %HandRank{hand: :four_of_a_kind, ranks: [^rank_1], kickers: [^rank_2]} = HandRank.new(:four_of_a_kind, [rank_1], [rank_2])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [rank_1, rank_2], [rank_3]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:four_of_a_kind, [rank_1], [rank_2, rank_3]) end
   end
 
-  test "full house has two kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
+  test "full house has two ranks" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
 
     assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, [kicker_1]) end
-    assert %HandRank{rank: :full_house, kickers: [^kicker_1, ^kicker_2]} = HandRank.new(:full_house, [kicker_1, kicker_2])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, [kicker_1, kicker_2, kicker_3]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, [rank_1]) end
+    assert %HandRank{hand: :full_house, ranks: [^rank_1, ^rank_2], kickers: []} = HandRank.new(:full_house, [rank_1, rank_2])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, [rank_1, rank_2, rank_3]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:full_house, [rank_1, rank_2], [rank_3]) end
   end
 
-  test "flush has five kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
-    kicker_4 = :jack
-    kicker_5 = :four
-    kicker_6 = :nine
+  test "flush has five ranks" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
+    rank_4 = :jack
+    rank_5 = :four
+    rank_6 = :nine
 
     assert_raise FunctionClauseError, fn -> HandRank.new(:flush, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:flush, [kicker_1, kicker_2, kicker_3, kicker_4]) end
-    assert %HandRank{rank: :flush, kickers: [^kicker_1, ^kicker_2, ^kicker_3, ^kicker_4, ^kicker_5]} = HandRank.new(:flush, [kicker_1, kicker_2, kicker_3, kicker_4, kicker_5])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:flush, [kicker_1, kicker_2, kicker_3, kicker_4, kicker_5, kicker_6]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:flush, [rank_1, rank_2, rank_3, rank_4]) end
+    assert %HandRank{hand: :flush, ranks: [^rank_1, ^rank_2, ^rank_3, ^rank_4, ^rank_5], kickers: []} = HandRank.new(:flush, [rank_1, rank_2, rank_3, rank_4, rank_5])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:flush, [rank_1, rank_2, rank_3, rank_4, rank_5, rank_6]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:flush, [rank_1, rank_2, rank_3, rank_4, rank_5], [rank_6]) end
   end
 
-  test "straight has single kicker" do
-    kicker_1 = :seven
-    kicker_2 = :king
+  test "straight has single rank" do
+    rank_1 = :seven
+    rank_2 = :king
 
     assert_raise FunctionClauseError, fn -> HandRank.new(:straight, []) end
-    assert %HandRank{rank: :straight, kickers: [^kicker_1]} = HandRank.new(:straight, [kicker_1])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:straight, [kicker_1, kicker_2]) end
+    assert %HandRank{hand: :straight, ranks: [^rank_1], kickers: []} = HandRank.new(:straight, [rank_1])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:straight, [rank_1, rank_2]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:straight, [rank_1], [rank_2]) end
   end
 
-  test "three of a kind has three kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
-    kicker_4 = :jack
+  test "three of a kind has one rank and two kickers" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
+    rank_4 = :jack
 
-    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [kicker_1, kicker_2]) end
-    assert %HandRank{rank: :three_of_a_kind, kickers: [^kicker_1, ^kicker_2, ^kicker_3]} = HandRank.new(:three_of_a_kind, [kicker_1, kicker_2, kicker_3])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [kicker_1, kicker_2, kicker_3, kicker_4]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [], [rank_1, rank_2]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [rank_1], [rank_2]) end
+    assert %HandRank{hand: :three_of_a_kind, ranks: [^rank_1], kickers: [^rank_2, ^rank_3]} = HandRank.new(:three_of_a_kind, [rank_1], [rank_2, rank_3])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [rank_1, rank_2]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:three_of_a_kind, [rank_1], [rank_2, rank_3, rank_4]) end
   end
 
-  test "two pair has three kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
-    kicker_4 = :jack
+  test "two pair has two ranks and one kicker" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
+    rank_4 = :jack
 
-    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [kicker_1, kicker_2]) end
-    assert %HandRank{rank: :two_pair, kickers: [^kicker_1, ^kicker_2, ^kicker_3]} = HandRank.new(:two_pair, [kicker_1, kicker_2, kicker_3])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [kicker_1, kicker_2, kicker_3, kicker_4]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [], [rank_1]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [rank_1], [rank_2]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [rank_1, rank_2], []) end
+    assert %HandRank{hand: :two_pair, ranks: [^rank_1, ^rank_2], kickers: [^rank_3]} = HandRank.new(:two_pair, [rank_1, rank_2], [rank_3])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [rank_1, rank_2, rank_3], []) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:two_pair, [rank_1, rank_2], [rank_3, rank_4]) end
   end
 
-  test "pair has four kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
-    kicker_4 = :jack
-    kicker_5 = :four
+  test "pair has one rank and three kickers" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
+    rank_4 = :jack
+    rank_5 = :four
 
-    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [kicker_1, kicker_2, kicker_3]) end
-    assert %HandRank{rank: :pair, kickers: [^kicker_1, ^kicker_2, ^kicker_3, ^kicker_4]} = HandRank.new(:pair, [kicker_1, kicker_2, kicker_3, kicker_4])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [kicker_1, kicker_2, kicker_3, kicker_4, kicker_5]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [], [rank_1, rank_2, rank_3]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [rank_1], [rank_2, rank_3]) end
+    assert %HandRank{hand: :pair, ranks: [^rank_1], kickers: [^rank_2, ^rank_3, ^rank_4]} = HandRank.new(:pair, [rank_1], [rank_2, rank_3, rank_4])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [rank_1, rank_2], [rank_3, rank_4, rank_5]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:pair, [rank_1], [rank_2, rank_3, rank_4, rank_5]) end
   end
 
-  test "high card has five kickers" do
-    kicker_1 = :seven
-    kicker_2 = :king
-    kicker_3 = :two
-    kicker_4 = :jack
-    kicker_5 = :four
-    kicker_6 = :nine
+  test "high card has one rank and four kickers" do
+    rank_1 = :seven
+    rank_2 = :king
+    rank_3 = :two
+    rank_4 = :jack
+    rank_5 = :four
+    rank_6 = :nine
 
-    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, []) end
-    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [kicker_1, kicker_2, kicker_3, kicker_4]) end
-    assert %HandRank{rank: :high_card, kickers: [^kicker_1, ^kicker_2, ^kicker_3, ^kicker_4, ^kicker_5]} = HandRank.new(:high_card, [kicker_1, kicker_2, kicker_3, kicker_4, kicker_5])
-    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [kicker_1, kicker_2, kicker_3, kicker_4, kicker_5, kicker_6]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [], [rank_1, rank_2, rank_3, rank_4]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [rank_1], [rank_2, rank_3, rank_4]) end
+    assert %HandRank{hand: :high_card, ranks: [^rank_1], kickers: [^rank_2, ^rank_3, ^rank_4, ^rank_5]} = HandRank.new(:high_card, [rank_1], [rank_2, rank_3, rank_4, rank_5])
+    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [rank_1, rank_2], [rank_3, rank_4, rank_5, rank_6]) end
+    assert_raise FunctionClauseError, fn -> HandRank.new(:high_card, [rank_1], [rank_2, rank_3, rank_4, rank_5, rank_6]) end
   end
 
   test "unknown rank cannot be created" do

@@ -1,23 +1,22 @@
 defmodule PokerCalculator.HandRank do
-  defstruct [:rank, :kickers]
+  defstruct [:hand, ranks: [], kickers: []]
 
-  @rank_kicker_lengths [
-    royal_flush: 0,
-    straight_flush: 1,
-    four_of_a_kind: 2,
-    full_house: 2,
-    flush: 5,
-    straight: 1,
-    three_of_a_kind: 3,
-    two_pair: 3,
-    pair: 4,
-    high_card: 5
+  @hand_ranks_and_kickers_lengths [
+    royal_flush: {0, 0},
+    straight_flush: {1, 0},
+    four_of_a_kind: {1, 1},
+    full_house: {2, 0},
+    flush: {5, 0},
+    straight: {1, 0},
+    three_of_a_kind: {1, 2},
+    two_pair: {2, 1},
+    pair: {1, 3},
+    high_card: {1, 4}
   ]
-  @ranks Enum.map(@rank_kicker_lengths, fn {rank, _} -> rank end)
 
-  defguardp is_valid_rank_and_kickers(rank, kickers)
-            when {rank, length(kickers)} in @rank_kicker_lengths
+  defguardp is_valid_hand_ranks_and_kickers(hand, ranks, kickers)
+            when {hand, {length(ranks), length(kickers)}} in @hand_ranks_and_kickers_lengths
 
-  def new(rank, kickers) when is_valid_rank_and_kickers(rank, kickers),
-    do: %__MODULE__{rank: rank, kickers: kickers}
+  def new(hand, ranks \\ [], kickers \\ []) when is_valid_hand_ranks_and_kickers(hand, ranks, kickers),
+    do: %__MODULE__{hand: hand, ranks: ranks, kickers: kickers}
 end
