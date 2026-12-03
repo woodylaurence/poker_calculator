@@ -5,6 +5,7 @@ defmodule HandRankCalculatorPropertyTest do
   alias PokerCalculator.Models.{Hand, Rank, Suits}
   alias PokerCalculator.HandRank
   alias PokerCalculator.HandRankCalculator
+  alias PokerCalculator.Support.HandGenerator
   alias PokerCalculator.PropertyTestSupport.{CardsGenerator, CardsEvaluator}
 
   property "a royal flush is recognised" do
@@ -32,15 +33,11 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a four-of-a-kind is recognised" do
-    check all [%{rank: rank} | _] = four_of_a_kind <- CardsGenerator.four_of_a_kind_cards(),
-              other_cards <- CardsGenerator.other_cards(3, four_of_a_kind),
+    check all %{hand: hand, rank: rank, other_cards: other_cards} <- HandGenerator.four_of_a_kind(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(four_of_a_kind ++ other_cards)
-      kicker_rank = other_cards |> Enum.map(& &1.rank) |> Enum.sort({:desc, Rank}) |> Enum.at(0)
-
       assert HandRankCalculator.calculate_hand_rank(hand) ==
-              %HandRank{hand: :four_of_a_kind, ranks: [rank], kickers: [kicker_rank]}
+              %HandRank{hand: :four_of_a_kind, ranks: [rank], kickers: kickers(other_cards, 1)}
     end
   end
 
@@ -112,84 +109,40 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a three-of-a-kind is recognised" do
-    check all [%{rank: three_of_a_kind_rank} | _] = three_of_a_kind <- CardsGenerator.three_of_a_kind_cards(),
-              other_cards <- CardsGenerator.other_cards(4, three_of_a_kind, [three_of_a_kind_rank])
-                             |> filter(fn other_cards -> not CardsEvaluator.flush?(three_of_a_kind ++ other_cards)
-                                                         and not CardsEvaluator.straight?(three_of_a_kind ++ other_cards)
-                                                         and not CardsEvaluator.cards_of_same_rank?(other_cards) end, 50),
+    check all %{hand: hand, rank: rank, other_cards: other_cards} <- HandGenerator.three_of_a_kind(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(three_of_a_kind ++ other_cards)
-
-      expected_kickers = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(2)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :three_of_a_kind, ranks: [three_of_a_kind_rank], kickers: expected_kickers}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :three_of_a_kind, ranks: [rank], kickers: kickers(other_cards, 2)}
     end
   end
 
   property "a two-pair is recognised" do
-    check all [%{rank: first_pair_rank}, _, %{rank: second_pair_rank}, _] = two_pair <- CardsGenerator.two_pair_cards(),
-              other_cards <- CardsGenerator.other_cards(3, two_pair, [first_pair_rank, second_pair_rank])
-                            |> filter(fn other_cards -> not CardsEvaluator.flush?(two_pair ++ other_cards)
-                                                        and not CardsEvaluator.straight?(two_pair ++ other_cards)
-                                                        and not CardsEvaluator.cards_of_same_rank?(other_cards) end, 50),
+    check all %{hand: hand, pair_ranks: pair_ranks, other_cards: other_cards} <- HandGenerator.two_pair(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(two_pair ++ other_cards)
-
-      expected_ranks = [first_pair_rank, second_pair_rank] |> Enum.sort({:desc, Rank})
-      [expected_kicker] = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(1)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :two_pair, ranks: expected_ranks, kickers: [expected_kicker]}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :two_pair, ranks: pair_ranks, kickers: kickers(other_cards, 1)}
     end
   end
 
   property "a pair is recognised" do
-    check all [%{rank: pair_rank} | _] = pair <- CardsGenerator.pair_cards(),
-              other_cards <- CardsGenerator.other_cards(5, pair, [pair_rank])
-                            |> filter(fn other_cards -> not CardsEvaluator.flush?(pair ++ other_cards)
-                                                        and not CardsEvaluator.straight?(pair ++ other_cards)
-                                                        and not CardsEvaluator.cards_of_same_rank?(other_cards) end, 50),
+    check all %{hand: hand, rank: rank, other_cards: other_cards} <- HandGenerator.pair(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(pair ++ other_cards)
-
-      kickers = other_cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(3)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :pair, ranks: [pair_rank], kickers: kickers}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :pair, ranks: [rank], kickers: kickers(other_cards, 3)}
     end
   end
 
   property "a high-card is recognised" do
-    check all cards <- CardsGenerator.cards_of_unique_rank(7)
-                      |> filter(fn cards -> not CardsEvaluator.flush?(cards)
-                                            and not CardsEvaluator.straight?(cards) end, 50),
+    check all %{hand: hand, rank: high_rank, other_cards: other_cards} <- HandGenerator.high_card(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(cards)
-
-      [expected_rank | kickers] = cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :high_card, ranks: [expected_rank], kickers: kickers}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :high_card, ranks: [high_rank], kickers: kickers(other_cards, 4)}
     end
   end
 
-  property "the order of the cards never changes the hand rank" do
-    check all hand_rank_cards <- one_of([CardsGenerator.royal_flush_cards(),
-                                         CardsGenerator.straight_flush_cards(),
-                                         CardsGenerator.four_of_a_kind_cards(),
-                                         CardsGenerator.full_house_cards(),
-                                         CardsGenerator.flush_cards(),
-                                         CardsGenerator.straight_cards(),
-                                         CardsGenerator.three_of_a_kind_cards(),
-                                         CardsGenerator.two_pair_cards(),
-                                         CardsGenerator.pair_cards(),
-                                         CardsGenerator.high_card_cards()
-                                        ]),
-              other_cards <- CardsGenerator.other_cards(7 - length(hand_rank_cards), hand_rank_cards),
-              cards = hand_rank_cards ++ other_cards,
-              max_runs: 10_000 do
-      {:ok, hand} = Hand.new(cards)
-      {:ok, reordered_hand} = Hand.new(cards |> Enum.shuffle())
-
-      assert HandRankCalculator.calculate_hand_rank(reordered_hand) ==
-              HandRankCalculator.calculate_hand_rank(hand)
-    end
-  end
+  defp kickers(cards, count), do: cards |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(count)
 end
