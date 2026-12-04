@@ -46,12 +46,27 @@ defmodule PokerCalculator.Support.HandGenerator do
   end
 
   def straight() do
-    suits = Stream.repeatedly(fn -> for _ <- 1..5, do: random_suit() end)
-            |> Enum.find(fn suits -> length(Enum.uniq(suits)) > 1 end)
+    gen all high_rank <- member_of(Rank.all() -- [:four, :three, :two]),
+            disallowed_other_ranks = [high_rank |> next_highest_rank, high_rank |> next_highest_rank() |> next_highest_rank()],
+            straight_ranks = straight_ranks(high_rank),
+            straight_suits <- list_of(member_of(Suits.all()), length: 5),
+            straight_cards = Enum.zip_with(straight_ranks, straight_suits, fn rank, suit -> Card.new(rank, suit) end),
+            not flush?(straight_cards),
+            other_cards <- other_cards(2, straight_cards, disallowed_other_ranks),
+            all_cards = straight_cards ++ other_cards,
+            not flush?(all_cards),
+            shuffled_cards <- shuffle(all_cards) do
+      {:ok, hand} = Hand.new(shuffled_cards)
+      %{hand: hand, rank: high_rank}
+    end
+  end
 
-    Enum.random(Rank.all() -- [:four, :three, :two])
-    |> straight_cards(suits)
-    |> create_hand_with_other_cards(2, [], [], &flush?/1)
+  defp next_highest_rank(nil), do: nil
+  defp next_highest_rank(:ace), do: nil
+  defp next_highest_rank(rank) do
+    all_ranks = Rank.all()
+    index_of_rank = Enum.find_index(all_ranks, &(&1 == rank))
+    Enum.at(all_ranks, index_of_rank - 1, :ace)
   end
 
   def three_of_a_kind() do
@@ -117,6 +132,9 @@ defmodule PokerCalculator.Support.HandGenerator do
       %{hand: hand, rank: high_rank, other_cards: shuffled_cards |> Enum.reject(&(&1.rank == high_rank))}
     end
   end
+
+  defp straight_ranks(:five), do: [:five, :four, :three, :two, :ace]
+  defp straight_ranks(high_rank), do: Enum.drop_while(Rank.all, &(&1 != high_rank)) |> Enum.take(5)
 
   defp straight_cards(:five, suits) when length(suits) == 5, do: [:ace, :five, :four, :three, :two] |> Enum.zip_with(suits, &Card.new/2)
   defp straight_cards(high_rank, suits) when high_rank in [:ace, :king, :queen, :jack, :ten, :nine, :eight, :seven, :six]

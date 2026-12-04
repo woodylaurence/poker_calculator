@@ -95,16 +95,11 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a straight is recognised" do
-    check all [%{rank: straight_rank} | _] = straight <- CardsGenerator.straight_cards(),
-              next_highest_rank = CardsGenerator.next_highest_rank(straight_rank),
-              other_cards <- CardsGenerator.other_cards(2, straight)
-                             |> filter(fn other_cards -> not CardsEvaluator.flush?(straight ++ other_cards)
-                                                         and Enum.all?(other_cards, fn %{rank: rank} -> rank != next_highest_rank end) end, 50),
+    check all %{hand: hand, rank: rank} <- HandGenerator.straight(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(straight ++ other_cards)
-
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :straight, ranks: [straight_rank]}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :straight, ranks: [rank]}
     end
   end
 
