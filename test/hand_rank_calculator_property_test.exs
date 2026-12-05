@@ -2,18 +2,14 @@ defmodule HandRankCalculatorPropertyTest do
   use ExUnit.Case
   use ExUnitProperties
 
-  alias PokerCalculator.Models.{Hand, Rank, Suits}
+  alias PokerCalculator.Models.{Rank}
   alias PokerCalculator.HandRank
   alias PokerCalculator.HandRankCalculator
   alias PokerCalculator.Support.HandGenerator
-  alias PokerCalculator.PropertyTestSupport.{CardsGenerator, CardsEvaluator}
 
   property "a royal flush is recognised" do
-    check all royal_flush <- CardsGenerator.royal_flush_cards(),
-              other_cards <- CardsGenerator.other_cards(2, royal_flush),
+    check all %{hand: hand} <- HandGenerator.royal_flush(),
               max_runs: 10_000 do
-
-      {:ok, hand} = Hand.new(royal_flush ++ other_cards)
 
       assert HandRankCalculator.calculate_hand_rank(hand) ==
               %HandRank{hand: :royal_flush}
@@ -21,14 +17,11 @@ defmodule HandRankCalculatorPropertyTest do
   end
 
   property "a straight flush is recognised" do
-    check all [%{rank: straight_flush_rank, suit: suit} | _] = straight_flush <- CardsGenerator.straight_flush_cards(),
-              other_cards <- CardsGenerator.other_cards(2, [CardsGenerator.next_card_in_suit(straight_flush_rank, suit) | straight_flush]),
+   check all %{hand: hand, rank: rank} <- HandGenerator.straight_flush(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(straight_flush ++ other_cards)
-
       assert HandRankCalculator.calculate_hand_rank(hand) ==
-              %HandRank{hand: :straight_flush, ranks: [straight_flush_rank]}
+              %HandRank{hand: :straight_flush, ranks: [rank]}
     end
   end
 
@@ -41,56 +34,20 @@ defmodule HandRankCalculatorPropertyTest do
     end
   end
 
-  property "a full house from two three-of-a-kind is recognised" do
-    check all first_rank <- member_of(Rank.all()),
-              second_rank <- member_of(Rank.all() -- [first_rank]),
-              first_three_of_a_kind <- CardsGenerator.three_of_a_kind_cards(first_rank),
-              second_three_of_a_kind <- CardsGenerator.three_of_a_kind_cards(second_rank),
-              full_house = first_three_of_a_kind ++ second_three_of_a_kind,
-              other_cards <- CardsGenerator.other_cards(1, full_house, [first_rank, second_rank]),
+  property "a full house is recognised" do
+    check all %{hand: hand, ranks: ranks} <- HandGenerator.full_house(),
               max_runs: 10_000 do
-
-      {:ok, hand} = Hand.new(full_house ++ other_cards)
-
-      expected_ranks = [first_rank, second_rank] |> Enum.sort({:desc, Rank})
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :full_house, ranks: expected_ranks}
-    end
-  end
-
-  property "a full house from a three-of-a-kind and a pair is recognised" do
-    check all full_house <- CardsGenerator.full_house_cards(),
-              [{three_of_a_kind_rank, 3}, {pair_rank, 2}] = full_house |> Enum.frequencies_by(&(&1.rank)) |> Map.to_list() |> Enum.sort_by(fn {_rank, count} -> count end, :desc),
-              other_cards <- CardsGenerator.other_cards(2, full_house, [three_of_a_kind_rank, pair_rank])
-                             |> filter(fn [%{rank: rank_1}, %{rank: rank_2}] -> rank_1 != rank_2 or Rank.value(rank_1) < Rank.value(pair_rank) end),
-              max_runs: 10_000 do
-
-      {:ok, hand} = Hand.new(full_house ++ other_cards)
-
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :full_house, ranks: [three_of_a_kind_rank, pair_rank]}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :full_house, ranks: ranks}
     end
   end
 
   property "a flush is recognised" do
-    check all [%{suit: suit} | _] = flush <- CardsGenerator.flush_cards(),
-              other_cards <- CardsGenerator.other_cards(2, flush, [], [suit]),
+    check all %{hand: hand, ranks: ranks} <- HandGenerator.flush(),
               max_runs: 10_000 do
 
-      {:ok, hand} = Hand.new(flush ++ other_cards)
-
-      expected_ranks = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank})
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :flush, ranks: expected_ranks}
-    end
-  end
-
-  property "a flush of more than five cards is recognised" do
-    check all suit <- member_of(Suits.all()),
-              flush <- CardsGenerator.flush_cards(suit, 7),
-              max_runs: 10_000 do
-
-      {:ok, hand} = Hand.new(flush)
-
-      expected_ranks = flush |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
-      assert HandRankCalculator.calculate_hand_rank(hand) == %HandRank{hand: :flush, ranks: expected_ranks}
+      assert HandRankCalculator.calculate_hand_rank(hand) ==
+              %HandRank{hand: :flush, ranks: ranks}
     end
   end
 

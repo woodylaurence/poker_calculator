@@ -6,17 +6,29 @@ defmodule PokerCalculator.Support.HandGenerator do
   @all_cards for rank <- Rank.all(), suit <- Suits.all(), do: Card.new(rank, suit)
 
   def royal_flush() do
-    straight_cards(:ace, List.duplicate(random_suit(), 5))
-    |> create_hand_with_other_cards(2)
+    gen all suit <- member_of(Suits.all()),
+            royal_flush_cards = Enum.map([:ace, :king, :queen, :jack, :ten], &(Card.new(&1, suit))),
+            other_cards <- other_cards(2, royal_flush_cards),
+            all_cards = royal_flush_cards ++ other_cards,
+            shuffled_cards <- shuffle(all_cards) do
+      {:ok, hand} = Hand.new(shuffled_cards)
+      %{hand: hand}
+    end
   end
 
   def straight_flush() do
-    suit = random_suit()
-    straight_flush_rank = (Rank.all() -- [:ace, :four, :three, :two]) |> Enum.random()
-    straight_cards(straight_flush_rank, List.duplicate(suit, 5))
-    |> create_hand_with_other_cards(2, [], [], fn cards -> (straight_flush_rank == :king and Card.new(:ace, suit) in cards) or
-                                                           (straight_flush_rank == :queen and Card.new(:ace, suit) in cards and Card.new(:king, suit) in cards)
-                                               end)
+    gen all high_rank <- member_of(Rank.all() -- [:ace, :four, :three, :two]),
+            suit <- member_of(Suits.all()),
+            disallowed_other_ranks_for_suit = [high_rank |> next_highest_rank, high_rank |> next_highest_rank() |> next_highest_rank()] |> Enum.reject(&(&1 ==nil)),
+            disallowed_other_cards = Enum.map(disallowed_other_ranks_for_suit, &(Card.new(&1, suit))),
+            straight_ranks = straight_ranks(high_rank),
+            straight_flush_cards = Enum.map(straight_ranks, &(Card.new(&1, suit))),
+            other_cards <- other_cards(2, straight_flush_cards ++ disallowed_other_cards),
+            all_cards = straight_flush_cards ++ other_cards,
+            shuffled_cards <- shuffle(all_cards) do
+      {:ok, hand} = Hand.new(shuffled_cards)
+      %{hand: hand, rank: high_rank}
+    end
   end
 
   def four_of_a_kind() do
@@ -31,18 +43,35 @@ defmodule PokerCalculator.Support.HandGenerator do
   end
 
   def full_house() do
-    [rank_1, rank_2] = Enum.take_random(Rank.all(), 2)
-    cards_of_rank(rank_1, 3) ++ cards_of_rank(rank_2, 2)
-    |> create_hand_with_other_cards(2, [], [], &four_of_a_kind?/1)
+    gen all [three_of_a_kind_rank, pair_rank] <- uniq_list_of(member_of(Rank.all()), length: 2),
+            three_of_a_kind_suits <- uniq_list_of(member_of(Suits.all()), length: 3, max_tries: 50),
+            pair_suits <- uniq_list_of(member_of(Suits.all()), length: 2, max_tries: 50),
+            full_house_cards = Enum.map(three_of_a_kind_suits, &(Card.new(three_of_a_kind_rank, &1))) ++ Enum.map(pair_suits, &(Card.new(pair_rank, &1))),
+            other_cards <- other_cards(2, full_house_cards),
+            all_cards = full_house_cards ++ other_cards,
+            not four_of_a_kind?(all_cards),
+            shuffled_cards <- shuffle(all_cards) do
+      {:ok, hand} = Hand.new(shuffled_cards)
+
+      ranks = Enum.map(all_cards, &(&1.rank)) |> Enum.frequencies() |> Enum.sort_by(fn {rank, count} -> {count, Rank.value(rank)} end, :desc) |> Enum.map(fn {rank, _} -> rank end) |> Enum.take(2)
+      %{hand: hand, ranks: ranks}
+    end
   end
 
   def flush() do
-    suit = random_suit()
+    gen all suit <- member_of(Suits.all()),
+            ranks <- uniq_list_of(member_of(Rank.all()), length: 5, max_tries: 50),
+            not (straight?(ranks)),
+            flush_cards = Enum.map(ranks, &(Card.new(&1, suit))),
+            other_cards <- other_cards(2, flush_cards),
+            all_cards = flush_cards ++ other_cards,
+            not (all_cards |> Enum.filter(&(&1.suit == suit)) |> Enum.map(&(&1.rank)) |> straight?()),
+            shuffled_cards <- shuffle(all_cards) do
+      {:ok, hand} = Hand.new(shuffled_cards)
 
-    Stream.repeatedly(fn -> Enum.take_random(Rank.all(), 5) end)
-    |> Enum.find(fn ranks -> not straight?(ranks) end)
-    |> Enum.map(&(Card.new(&1, suit)))
-    |> create_hand_with_other_cards(2)
+      flush_ranks = all_cards |> Enum.filter(&(&1.suit == suit)) |> Enum.map(&(&1.rank)) |> Enum.sort({:desc, Rank}) |> Enum.take(5)
+      %{hand: hand, ranks: flush_ranks}
+    end
   end
 
   def straight() do
@@ -136,32 +165,6 @@ defmodule PokerCalculator.Support.HandGenerator do
   defp straight_ranks(:five), do: [:five, :four, :three, :two, :ace]
   defp straight_ranks(high_rank), do: Enum.drop_while(Rank.all, &(&1 != high_rank)) |> Enum.take(5)
 
-  defp straight_cards(:five, suits) when length(suits) == 5, do: [:ace, :five, :four, :three, :two] |> Enum.zip_with(suits, &Card.new/2)
-  defp straight_cards(high_rank, suits) when high_rank in [:ace, :king, :queen, :jack, :ten, :nine, :eight, :seven, :six]
-                                        and length(suits) == 5 do
-    Rank.all()
-    |> Enum.drop_while(&(&1 != high_rank))
-    |> Enum.take(5)
-    |> Enum.zip_with(suits, &Card.new/2)
-  end
-
-  defp cards_of_rank(rank, num) do
-    Enum.take_random(Suits.all(), num)
-    |> Enum.map(&(Card.new(rank, &1)))
-  end
-
-  defp create_hand_with_other_cards(existing_cards, count, excluded_ranks \\ [], excluded_suits \\ [], exclusion_function \\ fn _cards -> false end) do
-    other_cards_pool = @all_cards
-                       |> Enum.reject(&(&1 in existing_cards))
-                       |> Enum.reject(fn %Card{rank: rank, suit: suit} -> rank in excluded_ranks or suit in excluded_suits end)
-
-    {:ok, hand} = Stream.repeatedly(fn -> existing_cards ++ Enum.take_random(other_cards_pool, count) end)
-                  |> Enum.find(fn cards -> not exclusion_function.(cards) end)
-                  |> Enum.shuffle()
-                  |> Hand.new()
-    hand
-  end
-
   def other_cards(number, excluded_cards, excluded_ranks \\ [], excluded_suits \\ []) do
     @all_cards
     |> Enum.reject(fn card -> card in excluded_cards end)
@@ -176,9 +179,6 @@ defmodule PokerCalculator.Support.HandGenerator do
     |> member_of()
     |> uniq_list_of(length: number, uniq_fun: &(&1.rank), max_tries: 50)
   end
-
-  defp random_rank(), do: Enum.random(Rank.all())
-  defp random_suit(), do: Enum.random(Suits.all())
 
    @straights [
     [:ace, :king, :queen, :jack, :ten],
@@ -205,8 +205,6 @@ defmodule PokerCalculator.Support.HandGenerator do
     unique_ranks = ranks |> Enum.uniq()
     Enum.any?(@straights, fn straight -> Enum.all?(straight, &(&1 in unique_ranks)) end)
   end
-
-  defp pair?(cards), do: multi_card_ranks?(cards, 2)
 
   defp three_of_a_kind?(cards), do: multi_card_ranks?(cards, 3)
 
