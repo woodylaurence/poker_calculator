@@ -18,9 +18,8 @@ defmodule PokerCalculator.MixProject do
     ]
   end
 
-  defp elixirc_paths(:test), do: ["lib", "bench", "support", "test/support"]
-  defp elixirc_paths(:dev), do: ["lib", "bench", "support"]
-  defp elixirc_paths(_), do: ["lib"]
+  defp elixirc_paths(env) when env in [:dev, :test], do: ["lib", "bench", "support"]
+    defp elixirc_paths(_), do: ["lib"]
 
   defp deps do
     [
