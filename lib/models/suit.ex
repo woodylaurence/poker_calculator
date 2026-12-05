@@ -1,3 +1,3 @@
-defmodule PokerCalculator.Models.Suits do
+defmodule PokerCalculator.Models.Suit do
   def all(), do: [:spades, :hearts, :diamonds, :clubs]
 end

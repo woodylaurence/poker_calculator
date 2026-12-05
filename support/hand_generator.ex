@@ -1,9 +1,9 @@
 defmodule PokerCalculator.Support.HandGenerator do
   use ExUnitProperties
 
-  alias PokerCalculator.Models.{Card, Rank, Suits, Hand}
+  alias PokerCalculator.Models.{Card, Rank, Suit, Hand}
 
-  @all_cards for rank <- Rank.all(), suit <- Suits.all(), do: Card.new(rank, suit)
+  @all_cards for rank <- Rank.all(), suit <- Suit.all(), do: Card.new(rank, suit)
   @straights [
     [:ace, :king, :queen, :jack, :ten],
     [:king, :queen, :jack, :ten, :nine],
@@ -18,7 +18,7 @@ defmodule PokerCalculator.Support.HandGenerator do
   ]
 
   def royal_flush() do
-    gen all suit <- member_of(Suits.all()),
+    gen all suit <- member_of(Suit.all()),
             royal_flush_cards = Enum.map([:ace, :king, :queen, :jack, :ten], &(Card.new(&1, suit))),
             other_cards <- other_cards(2, royal_flush_cards),
             all_cards = royal_flush_cards ++ other_cards,
@@ -31,7 +31,7 @@ defmodule PokerCalculator.Support.HandGenerator do
 
   def straight_flush() do
     gen all high_rank <- member_of(Rank.all() -- [:ace, :four, :three, :two]),
-            suit <- member_of(Suits.all()),
+            suit <- member_of(Suit.all()),
             disallowed_other_ranks_for_suit = [high_rank |> next_highest_rank, high_rank |> next_highest_rank() |> next_highest_rank()] |> Enum.reject(&(&1 ==nil)),
             disallowed_other_cards = Enum.map(disallowed_other_ranks_for_suit, &(Card.new(&1, suit))),
             straight_ranks = straight_ranks(high_rank),
@@ -48,7 +48,7 @@ defmodule PokerCalculator.Support.HandGenerator do
   def four_of_a_kind() do
     gen all rank <- member_of(Rank.all()),
             other_cards <- other_cards(3, [], [rank]),
-            four_of_a_kind_cards = Enum.map(Suits.all(), fn suit -> Card.new(rank, suit) end),
+            four_of_a_kind_cards = Enum.map(Suit.all(), fn suit -> Card.new(rank, suit) end),
             all_cards = four_of_a_kind_cards ++ other_cards,
             shuffled_cards <- shuffle(all_cards) do
 
@@ -59,8 +59,8 @@ defmodule PokerCalculator.Support.HandGenerator do
 
   def full_house() do
     gen all [three_of_a_kind_rank, pair_rank] <- uniq_list_of(member_of(Rank.all()), length: 2),
-            three_of_a_kind_suits <- uniq_list_of(member_of(Suits.all()), length: 3, max_tries: 50),
-            pair_suits <- uniq_list_of(member_of(Suits.all()), length: 2, max_tries: 50),
+            three_of_a_kind_suits <- uniq_list_of(member_of(Suit.all()), length: 3, max_tries: 50),
+            pair_suits <- uniq_list_of(member_of(Suit.all()), length: 2, max_tries: 50),
             full_house_cards = Enum.map(three_of_a_kind_suits, &(Card.new(three_of_a_kind_rank, &1))) ++ Enum.map(pair_suits, &(Card.new(pair_rank, &1))),
             other_cards <- other_cards(2, full_house_cards),
             all_cards = full_house_cards ++ other_cards,
@@ -74,7 +74,7 @@ defmodule PokerCalculator.Support.HandGenerator do
   end
 
   def flush() do
-    gen all suit <- member_of(Suits.all()),
+    gen all suit <- member_of(Suit.all()),
             ranks <- uniq_list_of(member_of(Rank.all()), length: 5, max_tries: 50),
             not (straight?(ranks)),
             flush_cards = Enum.map(ranks, &(Card.new(&1, suit))),
@@ -92,7 +92,7 @@ defmodule PokerCalculator.Support.HandGenerator do
     gen all high_rank <- member_of(Rank.all() -- [:four, :three, :two]),
             disallowed_other_ranks = [high_rank |> next_highest_rank, high_rank |> next_highest_rank() |> next_highest_rank()],
             straight_ranks = straight_ranks(high_rank),
-            straight_suits <- list_of(member_of(Suits.all()), length: 5),
+            straight_suits <- list_of(member_of(Suit.all()), length: 5),
             straight_cards = Enum.zip_with(straight_ranks, straight_suits, fn rank, suit -> Card.new(rank, suit) end),
             not flush?(straight_cards),
             other_cards <- other_cards(2, straight_cards, disallowed_other_ranks),
@@ -107,7 +107,7 @@ defmodule PokerCalculator.Support.HandGenerator do
 
   def three_of_a_kind() do
     gen all rank <- member_of(Rank.all()),
-            suits <- uniq_list_of(member_of(Suits.all()), length: 3, max_tries: 50),
+            suits <- uniq_list_of(member_of(Suit.all()), length: 3, max_tries: 50),
             three_of_a_kind_cards = Enum.map(suits, fn suit -> Card.new(rank, suit) end),
             other_cards <- other_cards_of_unique_rank(4, [rank]),
             all_cards = three_of_a_kind_cards ++ other_cards,
@@ -121,8 +121,8 @@ defmodule PokerCalculator.Support.HandGenerator do
 
   def two_pair() do
     gen all [pair_1_rank, pair_2_rank] <- uniq_list_of(member_of(Rank.all()), length: 2),
-            pair_1_suits <- uniq_list_of(member_of(Suits.all()), length: 2, max_tries: 50),
-            pair_2_suits <- uniq_list_of(member_of(Suits.all()), length: 2, max_tries: 50),
+            pair_1_suits <- uniq_list_of(member_of(Suit.all()), length: 2, max_tries: 50),
+            pair_2_suits <- uniq_list_of(member_of(Suit.all()), length: 2, max_tries: 50),
             pair_1_cards = Enum.map(pair_1_suits, fn suit -> Card.new(pair_1_rank, suit) end),
             pair_2_cards = Enum.map(pair_2_suits, fn suit -> Card.new(pair_2_rank, suit) end),
             other_cards <- other_cards(3, [], [pair_1_rank, pair_2_rank]),
@@ -140,7 +140,7 @@ defmodule PokerCalculator.Support.HandGenerator do
 
   def pair() do
     gen all rank <- member_of(Rank.all()),
-            suits <- uniq_list_of(member_of(Suits.all()), length: 2, max_tries: 50),
+            suits <- uniq_list_of(member_of(Suit.all()), length: 2, max_tries: 50),
             pair_cards = Enum.map(suits, fn suit -> Card.new(rank, suit) end),
             other_cards <- other_cards_of_unique_rank(5, [rank]),
             all_cards = pair_cards ++ other_cards,
@@ -156,7 +156,7 @@ defmodule PokerCalculator.Support.HandGenerator do
   def high_card() do
     gen all ranks <- uniq_list_of(member_of(Rank.all()), length: 7, max_tries: 100),
             not straight?(ranks),
-            suits <- list_of(member_of(Suits.all()), length: 7),
+            suits <- list_of(member_of(Suit.all()), length: 7),
             cards = Enum.zip_with(ranks, suits, fn rank, suit -> Card.new(rank, suit) end),
             not flush?(cards),
             shuffled_cards <- shuffle(cards) do
