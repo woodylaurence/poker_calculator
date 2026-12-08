@@ -14,4 +14,9 @@ defmodule PokerCalculator.HandRank do
   def new(:pair, [_] = ranks, [_, _, _] = kickers), do: %__MODULE__{hand: :pair, ranks: ranks, kickers: kickers}
   def new(:high_card, [_] = ranks, [_, _, _, _] = kickers), do: %__MODULE__{hand: :high_card, ranks: ranks, kickers: kickers}
 
+  @hand_type_values %{high_card: 0, pair: 1, two_pair: 2, three_of_a_kind: 3, straight: 4, flush: 5, full_house: 6, four_of_a_kind: 7, straight_flush: 8, royal_flush: 9}
+
+  def compare(%__MODULE__{hand: hand_type_1}, %__MODULE__{hand: hand_type_2}) when hand_type_1 != hand_type_2 do
+    if Map.fetch!(@hand_type_values, hand_type_1) < Map.fetch!(@hand_type_values, hand_type_2), do: :gt, else: :lt
+  end
 end

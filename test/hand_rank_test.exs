@@ -128,4 +128,63 @@ defmodule HandRankTest do
   test "unknown rank cannot be created" do
     assert_raise FunctionClauseError, fn -> HandRank.new(:five_of_a_kind, []) end
   end
+
+  @hand_type_extremes %{
+    royal_flush: %{
+      best: HandRank.new(:royal_flush),
+      worst: HandRank.new(:royal_flush)
+    },
+    straight_flush: %{
+      best: HandRank.new(:straight_flush, [:king]),
+      worst: HandRank.new(:straight_flush, [:five])
+    },
+    four_of_a_kind: %{
+      best: HandRank.new(:four_of_a_kind, [:ace], [:king]),
+      worst: HandRank.new(:four_of_a_kind, [:two], [:three])
+    },
+    full_house: %{
+      best: HandRank.new(:full_house, [:ace, :king]),
+      worst: HandRank.new(:full_house, [:two, :three])
+    },
+    flush: %{
+      best: HandRank.new(:flush, [:ace, :king, :queen, :jack, :nine]),
+      worst: HandRank.new(:flush, [:seven, :five, :four, :three, :two])
+    },
+    straight: %{
+      best: HandRank.new(:straight, [:ace]),
+      worst: HandRank.new(:straight, [:five])
+    },
+    three_of_a_kind: %{
+      best: HandRank.new(:three_of_a_kind, [:ace], [:king, :queen]),
+      worst: HandRank.new(:three_of_a_kind, [:two], [:four, :three])
+    },
+    two_pair: %{
+      best: HandRank.new(:two_pair, [:ace, :king], [:queen]),
+      worst: HandRank.new(:two_pair, [:three, :two], [:four])
+    },
+    pair: %{
+      best: HandRank.new(:pair, [:ace], [:king, :queen, :jack]),
+      worst: HandRank.new(:pair, [:two], [:five, :four, :three])
+    },
+    high_card: %{
+      best: HandRank.new(:high_card, [:ace], [:king, :queen, :jack, :nine]),
+      worst: HandRank.new(:high_card, [:seven], [:five, :four, :three, :two])
+    }
+  }
+
+  describe "compare across hand types" do
+    ordered_hand_types = [:royal_flush, :straight_flush, :four_of_a_kind, :full_house, :flush, :straight, :three_of_a_kind, :two_pair, :pair, :high_card]
+
+    for {higher_rank, index} <- Enum.with_index(ordered_hand_types),
+      lower_rank <- Enum.drop(ordered_hand_types, index + 1) do
+      @higher_rank higher_rank
+      @lower_rank lower_rank
+
+      test "worst #{higher_rank} beats best #{lower_rank}" do
+        {worst_higher_rank, best_lower_rank} = {@hand_type_extremes[@higher_rank].worst, @hand_type_extremes[@lower_rank].best}
+
+        assert HandRank.compare(worst_higher_rank, best_lower_rank) == :gt
+      end
+    end
+  end
 end
