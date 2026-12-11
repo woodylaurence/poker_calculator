@@ -1,6 +1,8 @@
 defmodule PokerCalculator.HandRank do
   defstruct [:hand, ranks: [], kickers: []]
 
+  alias PokerCalculator.Models.Rank
+
   def new(:royal_flush), do: %__MODULE__{hand: :royal_flush}
 
   def new(:straight_flush, [_] = ranks), do: %__MODULE__{hand: :straight_flush, ranks: ranks}
@@ -16,7 +18,24 @@ defmodule PokerCalculator.HandRank do
 
   @hand_type_values %{high_card: 0, pair: 1, two_pair: 2, three_of_a_kind: 3, straight: 4, flush: 5, full_house: 6, four_of_a_kind: 7, straight_flush: 8, royal_flush: 9}
 
+  def compare(%__MODULE__{} = hand_rank, hand_rank), do: :eq
+
   def compare(%__MODULE__{hand: hand_type_1}, %__MODULE__{hand: hand_type_2}) when hand_type_1 != hand_type_2 do
-    if Map.fetch!(@hand_type_values, hand_type_1) < Map.fetch!(@hand_type_values, hand_type_2), do: :gt, else: :lt
+    if Map.fetch!(@hand_type_values, hand_type_1) < Map.fetch!(@hand_type_values, hand_type_2), do: :lt, else: :gt
+  end
+
+  def compare(%__MODULE__{ranks: ranks, kickers: kickers_1}, %__MODULE__{ranks: ranks, kickers: kickers_2}) when length(kickers_1) == length(kickers_2) do
+    compare_ranks(kickers_1, kickers_2)
+  end
+
+  def compare(%__MODULE__{ranks: ranks_1}, %__MODULE__{ranks: ranks_2}) when length(ranks_1) == length(ranks_2) do
+    compare_ranks(ranks_1, ranks_2)
+  end
+
+  defp compare_ranks([rank_1 | tail_1], [rank_2 | tail_2]) do
+    case Rank.compare(rank_1, rank_2) do
+      :eq -> compare_ranks(tail_1, tail_2)
+      result -> result
+    end
   end
 end
