@@ -6,14 +6,6 @@ defmodule PokerCalculator.Models.Rank do
 
   def value(rank) when rank in @ranks, do: Keyword.fetch!(@ranks_and_values, rank)
 
-  def compare(rank_1, rank_2) do
-    value_1 = value(rank_1)
-    value_2 = value(rank_2)
-
-    cond do
-      value_1 < value_2 -> :lt
-      value_1 > value_2 -> :gt
-      true -> :eq
-    end
-  end
+  def compare(rank, rank), do: :eq
+  def compare(rank_1, rank_2), do: (if value(rank_1) < value(rank_2), do: :lt, else: :gt)
 end
