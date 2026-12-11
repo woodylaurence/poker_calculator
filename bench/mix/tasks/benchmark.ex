@@ -39,7 +39,7 @@ defmodule Mix.Tasks.Benchmark do
       warmup: 1,
       time: 10,
       memory_time: 1,
-      max_sample_size: 10_000,
+      max_sample_size: 1_000_000,
       print: [configuration: false, fast_warning: false],
       formatters: [PokerCalculator.Bench.SummaryTable]
     ]

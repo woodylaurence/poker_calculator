@@ -8,6 +8,10 @@ defmodule PokerCalculator.Models.Deck do
     %__MODULE__{cards: cards |> Enum.shuffle()}
   end
 
+  def shuffle(deck) do
+    %{deck | cards: Enum.shuffle(deck.cards)}
+  end
+
   def take_random_cards(%__MODULE__{} = _deck, 0), do: {:error, :cannot_take_zero_cards}
   def take_random_cards(%__MODULE__{} = deck, num_to_take) when num_to_take > length(deck.cards), do: {:error, :deck_has_insufficient_cards}
   def take_random_cards(%__MODULE__{} = deck, num_to_take) do

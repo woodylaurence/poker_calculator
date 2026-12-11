@@ -19,6 +19,16 @@ defmodule DeckTest do
     refute deck.cards == @all_cards
   end
 
+  test "can shuffle a deck" do
+    deck = Deck.new()
+    initial_ordered_cards = deck.cards
+
+    shuffled_deck = Deck.shuffle(deck)
+
+    refute shuffled_deck.cards == initial_ordered_cards
+    for card <- initial_ordered_cards, do: assert card in shuffled_deck.cards
+  end
+
   test "cannot take zero cards from the deck" do
     deck = Deck.new()
 
