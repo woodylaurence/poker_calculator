@@ -1,41 +1,64 @@
 defmodule PokerCalculator do
   alias PokerCalculator.Models.{Deck, Hand}
+  alias PokerCalculator.HandRank
+  alias PokerCalculator.HandRankCalculator
+  alias PokerCalculator.SimulationResult
+  alias PokerCalculator.SimulationStatistics
 
-  @iterations 1000
+  def calculate_odds(player_cards, board_cards, num_opponents) do
+    deck = Deck.new()
+    case board_cards do
+      [] -> deck
+      _->
+        {:ok, deck} = Deck.remove_cards(deck, player_cards ++ board_cards)
+        deck
+    end
 
-  def calculate_odds(%Hand{cards: cards} = hand, board_cards, num_opponents) do
-    {:ok, deck} = Deck.new() |> Deck.remove_cards(cards)
-
-    simulate_poker_result(deck, hand, board_cards, num_opponents)
+    Enum.map(1..100_000, fn _ -> simulate_poker_result(deck, player_cards, board_cards, num_opponents) end)
+    |> SimulationStatistics.compute()
   end
 
-  defp simulate_poker_result(deck, %Hand{cards: cards} = hand, board_cards, num_opponents) when is_integer(num_opponents) and num_opponents > 0 do
+  defp simulate_poker_result(deck, player_cards, initial_board_cards, num_opponents) when is_integer(num_opponents) and num_opponents > 0 do
     deck = Deck.shuffle(deck)
 
-    num_cards_to_draw_for_board = 5 - length(board_cards)
+    num_cards_to_draw_for_board = 5 - length(initial_board_cards)
 
+    #can't draw zero cards
     {:ok, board_drawn_cards, updated_deck} = Deck.take_random_cards(deck, num_cards_to_draw_for_board)
-    board_cards = board_cards ++ board_drawn_cards
+    board_cards = initial_board_cards ++ board_drawn_cards
 
     {:ok, all_opponent_cards, updated_deck} = Deck.take_random_cards(updated_deck, 2*num_opponents)
     opponent_hands = Enum.chunk_every(all_opponent_cards, 2, 2)
-                     |> Enum.map(fn opponent_cards ->
-                        {:ok, opponent_hand} = Hand.new(board_cards ++ opponent_cards)
-                        opponent_hand
-                     end)
+                     |> Enum.map(&opponent_hand(board_cards, &1))
 
-    num_cards_to_draw_for_player = 2 - length(cards)
-    player_drawn_cards = case num_cards_to_draw_for_player do
-      0 -> []
-      _ ->
-        {:ok, cards, _deck} = Deck.take_random_cards(updated_deck, num_cards_to_draw_for_player)
-        cards
+    player_hand = player_hand(player_cards, board_cards, updated_deck)
+
+    player_hand_rank = HandRankCalculator.calculate_hand_rank(player_hand)
+    opponent_hand_ranks = Enum.map(opponent_hands, &HandRankCalculator.calculate_hand_rank/1)
+    best_opponent_hand_rank = Enum.max(opponent_hand_ranks, HandRank)
+    result = case HandRank.compare(player_hand_rank, best_opponent_hand_rank) do
+      :lt -> :loss
+      :eq -> :draw
+      :gt -> :win
     end
+    winning_hand_rank = if result == :loss, do: best_opponent_hand_rank, else: player_hand_rank
 
-    {:ok, player_hand} = Hand.new(cards ++ player_drawn_cards)
+    SimulationResult.new(player_cards, initial_board_cards, board_cards, player_hand_rank, opponent_hand_ranks, result, winning_hand_rank)
   end
-end
 
-defmodule PokerCalculator.PokerOdds do
-  defstruct [:wins, :draws, :losses, ]
+  defp opponent_hand(board_cards, opponent_cards) do
+    {:ok, opponent_hand} = Hand.new(board_cards ++ opponent_cards)
+    opponent_hand
+  end
+
+  defp player_hand([_, _] = player_cards, board_cards, _deck) do
+    {:ok, player_hand} = Hand.new(board_cards ++ player_cards)
+    player_hand
+  end
+
+  defp player_hand(player_cards, board_cards, deck) do
+    with {:ok, player_cards, _deck} <- Deck.take_random_cards(deck, 2 - length(player_cards)),
+         {:ok, player_hand} <- Hand.new(board_cards ++ player_cards),
+      do: player_hand
+  end
 end
