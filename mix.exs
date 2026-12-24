@@ -3,7 +3,7 @@ defmodule PokerCalculator.MixProject do
 
   def project do
     [
-      app: :poker_calculator,
+      app: :application,
       version: "0.1.0",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
@@ -14,7 +14,8 @@ defmodule PokerCalculator.MixProject do
 
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger],
+      mod: {PokerCalculator.Application, []}
     ]
   end
 
