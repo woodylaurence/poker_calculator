@@ -1,6 +1,6 @@
 defmodule PokerCalculator.CLI do
-  alias PokerCalculatorCLI.CardParser
   alias PokerCalculator
+  alias PokerCalculatorCLI.{CardParser, OddsFormatter}
 
   def start() do
     IO.puts("Welcome to PokerCalculator!")
@@ -12,6 +12,7 @@ defmodule PokerCalculator.CLI do
     num_opponents = receive_num_opponents()
 
     PokerCalculator.calculate_odds(player_cards, board_cards, num_opponents)
+    |> OddsFormatter.display()
   end
 
   defp receive_cards(prompt) do

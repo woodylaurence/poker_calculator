@@ -27,7 +27,8 @@ defmodule PokerCalculator.MixProject do
       {:stream_data, "~> 1.4", only: [:dev, :test]},
       {:benchee, "~> 1.5", only: [:dev, :test]},
       {:benchee_html, "~> 1.0", only: [:dev, :test]},
-      {:statistex, "~> 1.1", only: [:dev, :test]}
+      {:statistex, "~> 1.1", only: [:dev, :test]},
+      {:table_rex, "~> 4.1"}
     ]
   end
 end

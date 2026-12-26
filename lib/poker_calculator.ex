@@ -1,9 +1,7 @@
 defmodule PokerCalculator do
   alias PokerCalculator.Models.{Deck, Hand}
-  alias PokerCalculator.HandRank
-  alias PokerCalculator.HandRankCalculator
-  alias PokerCalculator.SimulationResult
-  alias PokerCalculator.SimulationStatistics
+  alias PokerCalculator.{HandRank, HandRankCalculator}
+  alias PokerCalculator.{SimulationResult, SimulationStatistics}
 
   def calculate_odds(player_cards, board_cards, num_opponents) do
     deck = Deck.new()
@@ -14,9 +12,8 @@ defmodule PokerCalculator do
         deck
     end
 
-    Enum.map(1..100_000, fn _ -> simulate_poker_result(deck, player_cards, board_cards, num_opponents) end)
+    Enum.map(1..1_000_000, fn _ -> simulate_poker_result(deck, player_cards, board_cards, num_opponents) end)
     |> SimulationStatistics.compute()
-    |> display()
   end
 
   defp simulate_poker_result(deck, player_cards, initial_board_cards, num_opponents) when is_integer(num_opponents) and num_opponents > 0 do
@@ -61,20 +58,5 @@ defmodule PokerCalculator do
     with {:ok, player_cards, _deck} <- Deck.take_random_cards(deck, 2 - length(player_cards)),
          {:ok, player_hand} <- Hand.new(board_cards ++ player_cards),
       do: player_hand
-  end
-
-  defp display(simulation_statistics) do
-    for hand_type <- [:royal_flush, :straight_flush, :four_of_a_kind, :full_house, :flush, :straight, :three_of_a_kind, :two_pair, :pair, :high_card] do
-      {percentage, confidence} = Map.get(simulation_statistics.hand_odds, hand_type, {0.0, 0.0})
-      IO.inspect("#{hand_type}: #{Float.round(percentage * 100, 2)}% ± #{Float.round(confidence * 100, 2)}%")
-    end
-
-    IO.inspect("")
-    IO.inspect("")
-
-    for result <- [:win, :draw, :loss] do
-      {percentage, confidence} = Map.fetch!(simulation_statistics.result_odds, result)
-      IO.inspect("#{result}: #{Float.round(percentage * 100, 2)}% ± #{Float.round(confidence * 100, 2)}%")
-    end
   end
 end
